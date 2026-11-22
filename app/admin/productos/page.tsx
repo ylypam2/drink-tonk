@@ -59,11 +59,22 @@ export default function ProductosAdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [editingProducto, setEditingProducto] = useState<Producto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rolUsuario, setRolUsuario] = useState<string | null>(null);
+  const esAdmin = rolUsuario === "ADMIN";
 
   const [formData, setFormData] = useState(FORM_VACIO);
 
   useEffect(() => {
     fetchProductos();
+
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((resultado) => {
+        if (resultado?.success && resultado.usuario?.rol) {
+          setRolUsuario(resultado.usuario.rol);
+        }
+      })
+      .catch(() => setRolUsuario(null));
   }, []);
 
   const fetchProductos = async () => {
@@ -111,13 +122,19 @@ export default function ProductosAdminPage() {
       formDataObj.append("unidadMedida", formData.unidadMedida);
       formDataObj.append("imagenUrl", formData.imagenUrl);
 
+      if (esAdmin) {
+        formDataObj.append("stockMinimo", formData.stockMinimo);
+      }
+
       if (editingProducto) {
         formDataObj.append("id", editingProducto.id);
         await actualizarProducto(formDataObj);
         setSuccess("Producto actualizado correctamente");
         setEditingProducto(null);
       } else {
-        formDataObj.append("stock", formData.stock);
+        if (esAdmin) {
+          formDataObj.append("stock", formData.stock);
+        }
         await crearProducto(formDataObj);
         setSuccess("Producto creado correctamente");
       }
@@ -282,35 +299,45 @@ export default function ProductosAdminPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Stock {editingProducto && "(solo lectura - editar desde movimientos de inventario)"}
-                </label>
-                <input
-                  name="stock"
-                  type="number"
-                  required={!editingProducto}
-                  value={formData.stock}
-                  onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                  readOnly={!!editingProducto}
-                  className={`w-full px-3 py-2 border border-gray-300 rounded-md ${editingProducto ? "bg-gray-100 cursor-not-allowed" : ""}`}
-                  placeholder="0"
-                />
-              </div>
+              {esAdmin ? (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Stock {editingProducto && "(solo lectura - editar desde movimientos de inventario)"}
+                    </label>
+                    <input
+                      name="stock"
+                      type="number"
+                      required={!editingProducto}
+                      value={formData.stock}
+                      onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                      readOnly={!!editingProducto}
+                      className={`w-full px-3 py-2 border border-gray-300 rounded-md ${editingProducto ? "bg-gray-100 cursor-not-allowed" : ""}`}
+                      placeholder="0"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Stock Mínimo
-                </label>
-                <input
-                  name="stockMinimo"
-                  type="number"
-                  value={formData.stockMinimo}
-                  onChange={(e) => setFormData({ ...formData, stockMinimo: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  placeholder="10"
-                />
-              </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Stock Mínimo
+                    </label>
+                    <input
+                      name="stockMinimo"
+                      type="number"
+                      value={formData.stockMinimo}
+                      onChange={(e) => setFormData({ ...formData, stockMinimo: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      placeholder="10"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="col-span-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  {editingProducto
+                    ? "El stock y el stock mínimo solo los gestiona un administrador mediante movimientos de inventario."
+                    : "Como empleado, el producto se creará con stock 0. Las existencias las registra un administrador."}
+                </div>
+              )}
             </div>
 
             <div>
@@ -450,18 +477,22 @@ export default function ProductosAdminPage() {
                         >
                           Editar
                         </button>
-                        <button
-                          onClick={() => handleToggleEstado(producto.id)}
-                          className="text-yellow-600 hover:text-yellow-800 text-sm"
-                        >
-                          {producto.estado ? "Desactivar" : "Activar"}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(producto.id)}
-                          className="text-red-600 hover:text-red-800 text-sm"
-                        >
-                          Eliminar
-                        </button>
+                        {esAdmin && (
+                          <>
+                            <button
+                              onClick={() => handleToggleEstado(producto.id)}
+                              className="text-yellow-600 hover:text-yellow-800 text-sm"
+                            >
+                              {producto.estado ? "Desactivar" : "Activar"}
+                            </button>
+                            <button
+                              onClick={() => handleDelete(producto.id)}
+                              className="text-red-600 hover:text-red-800 text-sm"
+                            >
+                              Eliminar
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}

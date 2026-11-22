@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { NextRequest } from "next/server";
-import { obtenerUsuarioSesion, exigirAdministrador, ErrorTipo, ErrorAutorizacion } from "@/lib/autorizacion";
+import { obtenerUsuarioSesion, exigirEmpleadoOAdmin, ErrorTipo, ErrorAutorizacion } from "@/lib/autorizacion";
+import { normalizarRol } from "@/lib/roles";
+import { validarUrlImagen } from "@/lib/imagen";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,6 +11,8 @@ export async function GET(request: NextRequest) {
     const orderDirection = searchParams.get("orderDirection") || "asc";
     const search = searchParams.get("search") || "";
     const usuario = await obtenerUsuarioSesion().catch(() => null);
+    const rol = usuario ? normalizarRol(usuario.rol) : null;
+    const rolEfectivo = rol?.valido ? rol.rol : null;
 
     const validOrderFields = ['nombre', 'precioVenta', 'stock', 'createdAt', 'estado'];
     if (!validOrderFields.includes(orderBy)) {
@@ -31,6 +35,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const esPersonal =
+      rolEfectivo === "ADMIN" || rolEfectivo === "EMPLEADO";
+
     const where: any = search ? {
       nombre: {
         contains: search,
@@ -38,7 +45,7 @@ export async function GET(request: NextRequest) {
       },
     } : {};
 
-    if (!usuario || usuario.rol !== "ADMIN") {
+    if (rolEfectivo !== "ADMIN") {
       where.estado = true;
     }
 
@@ -47,7 +54,7 @@ export async function GET(request: NextRequest) {
       orderBy: {
         [orderBy]: orderDirection,
       },
-      select: usuario?.rol === "ADMIN" ? undefined : {
+      select: esPersonal ? undefined : {
         id: true,
         nombre: true,
         descripcion: true,
@@ -82,11 +89,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await exigirAdministrador();
+    const usuario = await exigirEmpleadoOAdmin();
+    const rol = normalizarRol(usuario.rol);
+    const esAdmin = rol.valido && rol.rol === "ADMIN";
 
     const body = await request.json();
 
-    const { nombre, descripcion, precioVenta, costoProduccion, stock, stockMinimo, unidadMedida, estado } = body;
+    const { nombre, descripcion, precioVenta, costoProduccion, stock, stockMinimo, unidadMedida, estado, imagenUrl } = body;
 
     if (!nombre || typeof nombre !== 'string' || nombre.trim() === '') {
       return Response.json(
@@ -120,26 +129,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const stockNum = stock !== undefined ? Number(stock) : 0;
-    if (isNaN(stockNum) || stockNum < 0 || !Number.isInteger(stockNum)) {
-      return Response.json(
-        {
-          success: false,
-          error: "El stock debe ser un entero no negativo",
-        },
-        { status: 400 }
-      );
+    let stockNum = 0;
+    if (esAdmin) {
+      stockNum = stock !== undefined ? Number(stock) : 0;
+      if (isNaN(stockNum) || stockNum < 0 || !Number.isInteger(stockNum)) {
+        return Response.json(
+          {
+            success: false,
+            error: "El stock debe ser un entero no negativo",
+          },
+          { status: 400 }
+        );
+      }
+    } else {
+      if (stock !== undefined && stock !== null && stock !== "" && Number(stock) !== 0) {
+        return Response.json(
+          {
+            success: false,
+            error: "Los empleados no pueden establecer stock inicial. Las existencias las registra un administrador.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
-    const stockMinimoNum = stockMinimo !== undefined ? Number(stockMinimo) : 10;
-    if (isNaN(stockMinimoNum) || stockMinimoNum < 0 || !Number.isInteger(stockMinimoNum)) {
-      return Response.json(
-        {
-          success: false,
-          error: "El stock mínimo debe ser un entero no negativo",
-        },
-        { status: 400 }
-      );
+    let stockMinimoNum = 10;
+    if (esAdmin) {
+      stockMinimoNum = stockMinimo !== undefined ? Number(stockMinimo) : 10;
+      if (isNaN(stockMinimoNum) || stockMinimoNum < 0 || !Number.isInteger(stockMinimoNum)) {
+        return Response.json(
+          {
+            success: false,
+            error: "El stock mínimo debe ser un entero no negativo",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     if (estado !== undefined && typeof estado !== 'boolean') {
@@ -152,6 +177,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let imagenUrlValidada: string | null = null;
+    if (imagenUrl !== undefined && imagenUrl !== null) {
+      try {
+        imagenUrlValidada = validarUrlImagen(String(imagenUrl));
+      } catch (error) {
+        return Response.json(
+          {
+            success: false,
+            error: error instanceof Error ? error.message : "El enlace de imagen no es válido",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const data: any = {
       nombre: nombre.trim(),
       precioVenta: precioVentaNum,
@@ -159,7 +199,8 @@ export async function POST(request: NextRequest) {
       stock: stockNum,
       stockMinimo: stockMinimoNum,
       unidadMedida: unidadMedida || "unidad",
-      estado: estado !== undefined ? estado : true,
+      imagenUrl: imagenUrlValidada,
+      estado: esAdmin && estado !== undefined ? estado : true,
     };
 
     if (descripcion !== undefined && typeof descripcion === 'string') {

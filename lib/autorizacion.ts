@@ -76,4 +76,18 @@ export async function exigirAdministrador() {
   return usuario;
 }
 
+export async function exigirEmpleadoOAdmin() {
+  const usuario = await obtenerUsuarioSesion();
+
+  const rolNormalizado = normalizarRol(usuario.rol);
+  if (
+    !rolNormalizado.valido ||
+    (rolNormalizado.rol !== "ADMIN" && rolNormalizado.rol !== "EMPLEADO")
+  ) {
+    throw new ErrorAutorizacion(ErrorTipo.PERMISO_DENEGADO, "No tienes permisos para realizar esta acción.");
+  }
+
+  return usuario;
+}
+
 export { ErrorTipo, ErrorAutorizacion };

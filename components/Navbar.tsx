@@ -16,6 +16,8 @@ const enlacesOperativos = [
   { href: "/productos", texto: "Productos" },
   { href: "/compras", texto: "Registrar compra" },
   { href: "/ventas", texto: "Registrar venta" },
+  { href: "/admin/productos", texto: "Gestionar productos" },
+  { href: "/admin/clientes", texto: "Clientes" },
   { href: "/contacto", texto: "Contacto" },
 ];
 

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { NextRequest } from "next/server";
-import { obtenerUsuarioSesion, exigirAdministrador, ErrorTipo, ErrorAutorizacion } from "@/lib/autorizacion";
+import { obtenerUsuarioSesion, exigirAdministrador, exigirEmpleadoOAdmin, ErrorTipo, ErrorAutorizacion } from "@/lib/autorizacion";
+import { normalizarRol } from "@/lib/roles";
+import { validarUrlImagen } from "@/lib/imagen";
 
 export async function GET(
   request: NextRequest,
@@ -9,6 +11,9 @@ export async function GET(
   try {
     const { id } = await params;
     const usuario = await obtenerUsuarioSesion().catch(() => null);
+    const rol = usuario ? normalizarRol(usuario.rol) : null;
+    const rolEfectivo = rol?.valido ? rol.rol : null;
+    const esPersonal = rolEfectivo === "ADMIN" || rolEfectivo === "EMPLEADO";
 
     const producto = await prisma.producto.findUnique({
       where: { id },
@@ -24,7 +29,7 @@ export async function GET(
       );
     }
 
-    if (!usuario || usuario.rol !== "ADMIN") {
+    if (rolEfectivo !== "ADMIN") {
       if (!producto.estado) {
         return Response.json(
           {
@@ -36,7 +41,7 @@ export async function GET(
       }
     }
 
-    const data = usuario?.rol === "ADMIN" ? producto : {
+    const data = esPersonal ? producto : {
       id: producto.id,
       nombre: producto.nombre,
       descripcion: producto.descripcion,
@@ -73,7 +78,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await exigirAdministrador();
+    const usuario = await exigirEmpleadoOAdmin();
+    const rol = normalizarRol(usuario.rol);
+    const esAdmin = rol.valido && rol.rol === "ADMIN";
 
     const { id } = await params;
     const body = await request.json();
@@ -92,7 +99,7 @@ export async function PATCH(
       );
     }
 
-    const { nombre, descripcion, precioVenta, costoProduccion, stock, stockMinimo, unidadMedida, estado } = body;
+    const { nombre, descripcion, precioVenta, costoProduccion, stock, stockMinimo, unidadMedida, estado, imagenUrl } = body;
 
     const data: any = {};
     
@@ -159,8 +166,8 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    
-    if (stockMinimo !== undefined) {
+
+    if (esAdmin && stockMinimo !== undefined) {
       const stockMinimoNum = Number(stockMinimo);
       if (isNaN(stockMinimoNum) || stockMinimoNum < 0 || !Number.isInteger(stockMinimoNum)) {
         return Response.json(
@@ -188,6 +195,15 @@ export async function PATCH(
     }
     
     if (estado !== undefined) {
+      if (!esAdmin) {
+        return Response.json(
+          {
+            success: false,
+            error: "Solo un administrador puede activar o desactivar productos",
+          },
+          { status: 403 }
+        );
+      }
       if (typeof estado !== 'boolean') {
         return Response.json(
           {
@@ -198,6 +214,22 @@ export async function PATCH(
         );
       }
       data.estado = estado;
+    }
+
+    if (imagenUrl !== undefined) {
+      try {
+        data.imagenUrl = validarUrlImagen(
+          imagenUrl === null ? null : String(imagenUrl)
+        );
+      } catch (error) {
+        return Response.json(
+          {
+            success: false,
+            error: error instanceof Error ? error.message : "El enlace de imagen no es válido",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     const producto = await prisma.producto.update({
