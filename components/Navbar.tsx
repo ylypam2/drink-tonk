@@ -25,6 +25,7 @@ const enlacesOperativos = [
 const enlacesAdministrador = [
   ...enlacesOperativos,
   { href: "/admin", texto: "Panel de administrador" },
+  { href: "/admin/reportes", texto: "Reportes" },
 ];
 
 export default function Navbar() {
