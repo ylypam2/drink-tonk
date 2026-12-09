@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { obtenerUsuarioSesion, ErrorTipo, ErrorAutorizacion } from "@/lib/autorizacion";
 import { normalizarRol } from "@/lib/roles";
-import { correoSoporteCoincide } from "@/lib/soporte";
 
 export async function GET() {
   try {
@@ -29,8 +28,7 @@ export async function GET() {
         nombre: usuario.nombre,
         email: usuario.email,
         rol: rolNormalizado.rol,
-        esAdminSoporte:
-          rolNormalizado.rol === "ADMIN" && correoSoporteCoincide(usuario.email),
+        esAdminSoporte: rolNormalizado.rol === "ADMIN",
       },
     });
   } catch (error) {
