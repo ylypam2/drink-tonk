@@ -75,6 +75,7 @@ model Usuario {
   ventas                Venta[]
   movimientosInventario MovimientoInventario[]
   comprasInsumo         CompraInsumo[]
+  movimientosInsumo     MovimientoInsumo[]
 
   @@map("usuarios")
 }
@@ -170,7 +171,47 @@ model CompraInsumo {
   proveedor Proveedor @relation(fields: [proveedorId], references: [id])
   usuario   Usuario   @relation(fields: [usuarioId], references: [id])
 
+  detalles    DetalleCompraInsumo[]
+  movimientos MovimientoInsumo[]
+
   @@map("compras_insumo")
+}
+
+model DetalleCompraInsumo {
+  id             String       @id @default(cuid())
+  compraInsumoId String
+  insumoId       String
+  cantidad       Decimal      @db.Decimal(10, 2)
+  costoUnitario  Decimal      @db.Decimal(10, 2)
+  subtotal       Decimal      @db.Decimal(10, 2)
+
+  compraInsumo CompraInsumo @relation(fields: [compraInsumoId], references: [id], onDelete: Restrict)
+  insumo       Insumo       @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+
+  @@index([insumoId])
+  @@index([compraInsumoId])
+  @@map("detalles_compra_insumo")
+}
+
+model MovimientoInsumo {
+  id             String   @id @default(cuid())
+  insumoId       String
+  usuarioId      String
+  compraInsumoId String?
+  tipoMovimiento String
+  cantidad       Decimal  @db.Decimal(10, 2)
+  stockAnterior  Decimal  @db.Decimal(10, 2)
+  stockNuevo     Decimal  @db.Decimal(10, 2)
+  motivo         String?
+  createdAt      DateTime @default(now())
+
+  insumo   Insumo        @relation(fields: [insumoId], references: [id], onDelete: Restrict)
+  usuario  Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  compra   CompraInsumo? @relation(fields: [compraInsumoId], references: [id], onDelete: Restrict)
+
+  @@index([insumoId])
+  @@index([compraInsumoId])
+  @@map("movimientos_insumo")
 }
 
 model Proveedor {
@@ -196,13 +237,15 @@ model Insumo {
   descripcion   String?
   unidadMedida  String   @default("unidad")
   costoUnitario Decimal  @db.Decimal(10, 2)
-  stock         Int      @default(0)
+  stock         Decimal  @db.Decimal(10, 2) @default(0)
   stockMinimo   Int      @default(5)
   estado        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   insumosProduccion InsumoProduccion[]
+  detallesCompra    DetalleCompraInsumo[]
+  movimientos       MovimientoInsumo[]
 
   @@map("insumos")
 }
