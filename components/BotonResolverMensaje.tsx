@@ -25,7 +25,7 @@ export default function BotonResolverMensaje({ id }: { id: string }) {
       disabled={enviando}
       className="text-sm text-green-700 hover:text-green-900 font-medium disabled:opacity-50"
     >
-      {enviando ? "..." : "Marcar resuelto"}
+      {enviando ? "..." : "Marcar como resuelto"}
     </button>
   );
 }

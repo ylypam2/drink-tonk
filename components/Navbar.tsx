@@ -9,6 +9,7 @@ type UsuarioSesion = {
   nombre: string;
   email: string;
   rol: string;
+  esAdminSoporte?: boolean;
 };
 
 const enlacesOperativos = [
@@ -76,6 +77,10 @@ export default function Navbar() {
       ? enlacesAdministrador
       : enlacesOperativos;
 
+  const enlacesFinales = usuario?.esAdminSoporte
+    ? [...enlaces, { href: "/admin/soporte", texto: "Soporte" }]
+    : enlaces;
+
   if (pathname === "/login") {
     return null;
   }
@@ -117,7 +122,7 @@ export default function Navbar() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium">
-          {enlaces.map((enlace) => {
+          {enlacesFinales.map((enlace) => {
             const estaActivo = pathname === enlace.href;
 
             return (
