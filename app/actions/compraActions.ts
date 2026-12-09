@@ -16,6 +16,8 @@ export type LineaCompra = {
 
 export type DatosCompra = {
   proveedorId: string;
+  proveedorOtro?: string;
+  motivoOtro?: string;
   fechaCompra?: string;
   observaciones?: string;
   aplicarIva?: boolean;
@@ -39,16 +41,31 @@ export async function registrarCompra(datos: DatosCompra): Promise<ResultadoComp
     }
 
     const proveedorId = typeof datos?.proveedorId === "string" ? datos.proveedorId.trim() : "";
-    if (!proveedorId) {
-      return { ok: false, mensaje: "Debes seleccionar un proveedor." };
+    const proveedorOtro = typeof datos?.proveedorOtro === "string" ? datos.proveedorOtro.trim() : "";
+    const motivoOtro = typeof datos?.motivoOtro === "string" ? datos.motivoOtro.trim() : "";
+
+    if (proveedorId && (proveedorOtro || motivoOtro)) {
+      return { ok: false, mensaje: "No puedes indicar un proveedor registrado y uno no registrado a la vez." };
     }
 
-    const proveedor = await prisma.proveedor.findFirst({
-      where: { id: proveedorId, estado: true },
-      select: { id: true },
-    });
-    if (!proveedor) {
-      return { ok: false, mensaje: "El proveedor seleccionado no existe o está inactivo." };
+    let observacionesFinal = datos.observaciones?.trim() || null;
+
+    if (proveedorId) {
+      const proveedor = await prisma.proveedor.findFirst({
+        where: { id: proveedorId, estado: true },
+        select: { id: true },
+      });
+      if (!proveedor) {
+        return { ok: false, mensaje: "El proveedor seleccionado no existe o está inactivo." };
+      }
+    } else {
+      if (proveedorOtro.length < 3 || proveedorOtro.length > 100) {
+        return { ok: false, mensaje: "El nombre del proveedor no registrado debe tener entre 3 y 100 caracteres." };
+      }
+      if (motivoOtro.length < 10 || motivoOtro.length > 500) {
+        return { ok: false, mensaje: "Debes explicar por qué el proveedor no está registrado (10 a 500 caracteres)." };
+      }
+      observacionesFinal = motivoOtro;
     }
 
     let fechaCompra: Date | undefined;
@@ -148,7 +165,8 @@ export async function registrarCompra(datos: DatosCompra): Promise<ResultadoComp
 
         const compra = await tx.compraInsumo.create({
           data: {
-            proveedorId,
+            proveedorId: proveedorId || null,
+            proveedorOtro: proveedorId ? null : proveedorOtro,
             usuarioId: usuarioActual.id,
             ...(fechaCompra ? { fechaCompra } : {}),
             numeroFactura: "PENDIENTE",
@@ -156,7 +174,7 @@ export async function registrarCompra(datos: DatosCompra): Promise<ResultadoComp
             iva,
             total,
             estado: "recibida",
-            observaciones: datos.observaciones?.trim() || null,
+            observaciones: observacionesFinal,
             detalles: {
               create: detalles.map((detalle) => ({
                 insumoId: detalle.insumoId,

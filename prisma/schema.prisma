@@ -157,7 +157,8 @@ model HistorialCambiosCliente {
 
 model CompraInsumo {
   id            String   @id @default(cuid())
-  proveedorId   String
+  proveedorId   String?
+  proveedorOtro String?
   usuarioId     String
   fechaCompra   DateTime @default(now())
   numeroFactura String
@@ -169,8 +170,8 @@ model CompraInsumo {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  proveedor Proveedor @relation(fields: [proveedorId], references: [id])
-  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
+  proveedor Proveedor? @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id])
 
   detalles    DetalleCompraInsumo[]
   movimientos MovimientoInsumo[]

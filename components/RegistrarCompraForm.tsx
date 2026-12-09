@@ -37,6 +37,8 @@ export default function RegistrarCompraForm({
 }) {
   const router = useRouter();
   const [proveedorId, setProveedorId] = useState("");
+  const [proveedorOtroNombre, setProveedorOtroNombre] = useState("");
+  const [proveedorOtroMotivo, setProveedorOtroMotivo] = useState("");
   const [fechaCompra, setFechaCompra] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [aplicarIva, setAplicarIva] = useState(false);
@@ -56,6 +58,8 @@ export default function RegistrarCompraForm({
     stockMinimo: "5",
   });
   const [guardandoInsumo, setGuardandoInsumo] = useState(false);
+
+  const esOtroProveedor = proveedorId === "__otro__";
 
   const insumosAgregados = useMemo(
     () => new Set(lineas.map((l) => l.insumoId).filter(Boolean)),
@@ -107,9 +111,11 @@ export default function RegistrarCompraForm({
         }));
 
       const resultado = await registrarCompra({
-        proveedorId,
+        proveedorId: esOtroProveedor ? "" : proveedorId,
+        proveedorOtro: esOtroProveedor ? proveedorOtroNombre : undefined,
+        motivoOtro: esOtroProveedor ? proveedorOtroMotivo : undefined,
         fechaCompra: fechaCompra || undefined,
-        observaciones: observaciones || undefined,
+        observaciones: esOtroProveedor ? undefined : observaciones || undefined,
         aplicarIva,
         items,
       });
@@ -121,6 +127,8 @@ export default function RegistrarCompraForm({
 
       setExito(`Compra registrada. Factura: ${resultado.numeroFactura}`);
       setProveedorId("");
+      setProveedorOtroNombre("");
+      setProveedorOtroMotivo("");
       setFechaCompra("");
       setObservaciones("");
       setAplicarIva(false);
@@ -266,13 +274,48 @@ export default function RegistrarCompraForm({
                   {p.nombre} ({p.identificacion})
                 </option>
               ))}
+              <option value="__otro__">Otro (no registrado)</option>
             </select>
-            {proveedores.length === 0 && (
+            {proveedores.length === 0 && !esOtroProveedor && (
               <p className="mt-1 text-xs text-amber-600">
-                No hay proveedores activos. Un administrador debe crear uno primero.
+                No hay proveedores activos. Puedes registrar la compra como "Otro".
               </p>
             )}
           </div>
+          {esOtroProveedor && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nombre del proveedor
+                </label>
+                <input
+                  required
+                  type="text"
+                  minLength={3}
+                  maxLength={100}
+                  value={proveedorOtroNombre}
+                  onChange={(e) => setProveedorOtroNombre(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  placeholder="Nombre del proveedor"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  ¿Por qué no está registrado?
+                </label>
+                <input
+                  required
+                  type="text"
+                  minLength={10}
+                  maxLength={500}
+                  value={proveedorOtroMotivo}
+                  onChange={(e) => setProveedorOtroMotivo(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  placeholder="Explica el motivo (10 a 500 caracteres)"
+                />
+              </div>
+            </>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Fecha de compra</label>
             <input
@@ -282,16 +325,18 @@ export default function RegistrarCompraForm({
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
-            <input
-              type="text"
-              value={observaciones}
-              onChange={(e) => setObservaciones(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md"
-              placeholder="Opcional"
-            />
-          </div>
+          {!esOtroProveedor && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
+              <input
+                type="text"
+                value={observaciones}
+                onChange={(e) => setObservaciones(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                placeholder="Opcional"
+              />
+            </div>
+          )}
         </div>
 
         <label className="flex items-center gap-2 text-sm text-gray-700">

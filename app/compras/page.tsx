@@ -21,6 +21,7 @@ export default async function ComprasPage({ searchParams }: { searchParams: Sear
         OR: [
           { numeroFactura: { contains: q, mode: "insensitive" as const } },
           { proveedor: { nombre: { contains: q, mode: "insensitive" as const } } },
+          { proveedorOtro: { contains: q, mode: "insensitive" as const } },
           { observaciones: { contains: q, mode: "insensitive" as const } },
         ],
       }
@@ -134,7 +135,13 @@ export default async function ComprasPage({ searchParams }: { searchParams: Sear
                   <div className="flex justify-between items-start mb-3">
                     <div>
                       <p className="font-bold text-gray-800">Factura: {compra.numeroFactura}</p>
-                      <p className="text-sm text-gray-600">Proveedor: {compra.proveedor?.nombre}</p>
+                      <p className="text-sm text-gray-600">
+                        Proveedor:{" "}
+                        {compra.proveedor?.nombre ??
+                          (compra.proveedorOtro
+                            ? `${compra.proveedorOtro} (no registrado)`
+                            : "—")}
+                      </p>
                       <p className="text-sm text-gray-600">Registró: {compra.usuario?.nombre}</p>
                       <p className="text-xs text-gray-500">
                         {new Date(compra.fechaCompra).toLocaleString()}
