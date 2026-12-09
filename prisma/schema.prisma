@@ -76,6 +76,7 @@ model Usuario {
   movimientosInventario MovimientoInventario[]
   comprasInsumo         CompraInsumo[]
   movimientosInsumo     MovimientoInsumo[]
+  mensajesSoporte       MensajeSoporte[]
 
   @@map("usuarios")
 }
@@ -279,4 +280,19 @@ model Produccion {
   insumosProduccion InsumoProduccion[]
 
   @@map("producciones")
+}
+
+model MensajeSoporte {
+  id          String   @id @default(cuid())
+  usuarioId   String
+  rolUsuario  String
+  mensaje     String
+  estado      String   @default("PENDIENTE")
+  createdAt   DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([estado])
+  @@map("mensajes_soporte")
 }
