@@ -1,30 +1,6 @@
-import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { obtenerSesion } from "@/lib/auth";
-
-type Acceso = {
-  href: string;
-  titulo: string;
-  descripcion: string;
-};
-
-const accesosAdmin: Acceso[] = [
-  { href: "/productos", titulo: "Catálogo", descripcion: "Catálogo público de productos" },
-  { href: "/admin/productos", titulo: "Gestionar productos", descripcion: "Crear y editar productos e imágenes" },
-  { href: "/admin/clientes", titulo: "Clientes", descripcion: "Administrar clientes" },
-  { href: "/admin/proveedores", titulo: "Proveedores", descripcion: "Administrar proveedores" },
-  { href: "/admin/usuarios", titulo: "Usuarios", descripcion: "Administrar usuarios del sistema" },
-  { href: "/compras", titulo: "Compras", descripcion: "Registrar compras de insumos" },
-  { href: "/ventas", titulo: "Ventas", descripcion: "Registrar ventas a clientes" },
-];
-
-const accesosEmpleado: Acceso[] = [
-  { href: "/productos", titulo: "Catálogo", descripcion: "Catálogo público de productos" },
-  { href: "/admin/productos", titulo: "Gestionar productos", descripcion: "Crear y editar productos e imágenes" },
-  { href: "/admin/clientes", titulo: "Clientes", descripcion: "Administrar clientes" },
-  { href: "/compras", titulo: "Compras", descripcion: "Registrar compras de insumos" },
-  { href: "/ventas", titulo: "Ventas", descripcion: "Registrar ventas a clientes" },
-];
 
 export default async function Home() {
   const sesion = await obtenerSesion();
@@ -33,35 +9,20 @@ export default async function Home() {
     redirect("/login");
   }
 
-  const esAdmin = sesion.rol === "ADMIN";
-  const accesos = esAdmin ? accesosAdmin : accesosEmpleado;
-
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">
-          Bienvenido, {sesion.nombre}
+    <div className="flex min-h-[60vh] items-center justify-center p-6">
+      <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:gap-10 sm:text-left">
+        <Image
+          src="/logo-drink-tonk.jpeg"
+          alt="Logo de Drink Tonk"
+          width={120}
+          height={120}
+          className="h-24 w-24 rounded-full bg-white object-contain p-1 shadow-sm sm:h-28 sm:w-28"
+          priority
+        />
+        <h1 className="text-3xl font-bold text-gray-800 sm:text-4xl">
+          Bienvenido al sistema de minimarket
         </h1>
-        <p className="text-gray-600">
-          {esAdmin
-            ? "Panel principal — administrador."
-            : "Panel principal — empleado."}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {accesos.map((acceso) => (
-          <Link
-            key={acceso.href}
-            href={acceso.href}
-            className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
-          >
-            <h3 className="font-bold text-lg text-gray-800 mb-1">
-              {acceso.titulo}
-            </h3>
-            <p className="text-sm text-gray-600">{acceso.descripcion}</p>
-          </Link>
-        ))}
       </div>
     </div>
   );
