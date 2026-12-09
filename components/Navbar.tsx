@@ -19,7 +19,7 @@ const enlacesOperativos = [
   { href: "/ventas", texto: "Registrar venta" },
   { href: "/admin/productos", texto: "Gestionar productos" },
   { href: "/admin/clientes", texto: "Clientes" },
-  { href: "/contacto", texto: "Contacto" },
+  { href: "/contacto", texto: "Soporte" },
 ];
 
 const enlacesAdministrador = [
@@ -78,7 +78,7 @@ export default function Navbar() {
       : enlacesOperativos;
 
   const enlacesFinales = usuario?.esAdminSoporte
-    ? [...enlaces, { href: "/admin/soporte", texto: "Soporte" }]
+    ? [...enlaces, { href: "/admin/soporte", texto: "Bandeja de soporte" }]
     : enlaces;
 
   if (pathname === "/login") {

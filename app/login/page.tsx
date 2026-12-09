@@ -61,10 +61,8 @@ export default function LoginPage() {
 
       if (returnTo === "/ventas" && (rol === "ADMIN" || rol === "EMPLEADO")) {
         router.push("/ventas");
-      } else if (rol === "ADMIN") {
-        router.push("/admin");
-      } else if (rol === "EMPLEADO") {
-        router.push("/empleado");
+      } else if (rol === "ADMIN" || rol === "EMPLEADO") {
+        router.push("/");
       } else {
         setError("Rol de usuario no reconocido. Contacte al administrador.");
         return;
