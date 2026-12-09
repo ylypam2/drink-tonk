@@ -115,7 +115,7 @@ export default function RegistrarCompraForm({
         proveedorOtro: esOtroProveedor ? proveedorOtroNombre : undefined,
         motivoOtro: esOtroProveedor ? proveedorOtroMotivo : undefined,
         fechaCompra: fechaCompra || undefined,
-        observaciones: esOtroProveedor ? undefined : observaciones || undefined,
+        observaciones: observaciones || undefined,
         aplicarIva,
         items,
       });
@@ -325,18 +325,18 @@ export default function RegistrarCompraForm({
               className="w-full px-3 py-2 border border-gray-300 rounded-md"
             />
           </div>
-          {!esOtroProveedor && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
-              <input
-                type="text"
-                value={observaciones}
-                onChange={(e) => setObservaciones(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                placeholder="Opcional"
-              />
-            </div>
-          )}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              {esOtroProveedor ? "Observaciones adicionales (opcional)" : "Observaciones"}
+            </label>
+            <input
+              type="text"
+              value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md"
+              placeholder="Opcional"
+            />
+          </div>
         </div>
 
         <label className="flex items-center gap-2 text-sm text-gray-700">

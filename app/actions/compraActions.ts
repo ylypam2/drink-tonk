@@ -65,7 +65,10 @@ export async function registrarCompra(datos: DatosCompra): Promise<ResultadoComp
       if (motivoOtro.length < 10 || motivoOtro.length > 500) {
         return { ok: false, mensaje: "Debes explicar por qué el proveedor no está registrado (10 a 500 caracteres)." };
       }
-      observacionesFinal = motivoOtro;
+      const observacionesAdicionales = datos.observaciones?.trim();
+      observacionesFinal = observacionesAdicionales
+        ? `${motivoOtro} | ${observacionesAdicionales}`
+        : motivoOtro;
     }
 
     let fechaCompra: Date | undefined;
