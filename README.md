@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Drink Tonk
 
-## Getting Started
+Sistema de gestión para minimarket: catálogo público de productos,
+ventas, compras de insumos, inventario, clientes, proveedores,
+reportes en Excel y bandeja de soporte.
 
-First, run the development server:
+- **Stack**: Next.js 16 (App Router) · React 19 · TypeScript ·
+  Prisma 7 · PostgreSQL (Neon) · Tailwind CSS 4
+- **Auth**: JWT HS256 (`jose`) en cookie httpOnly + bcryptjs
+- **Docs**: [manual técnico](docs/manual-tecnico.md) ·
+  [manual de usuario](docs/manual-usuario.md)
+
+## Requisitos
+
+- Node.js 20+ (recomendado 22/24 LTS)
+- pnpm (`npm i -g pnpm` o `corepack enable`)
+- Una base de datos PostgreSQL (Neon recomendado)
+
+## Instalación
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <url-del-repo>
+cd drink-tonk
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`pnpm install` ejecuta `postinstall` → `prisma generate` automáticamente.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuración
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local
+```
 
-## Learn More
+Edita `.env.local` y completa:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Descripción |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión PostgreSQL/Neon (runtime). |
+| `DIRECT_URL` | URL para migraciones de Prisma CLI. |
+| `JWT_SECRET` | Secreto HS256 para sesiones (mín. 32 caracteres). |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Nunca subas `.env.local` (ya está en `.gitignore`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Base de datos
 
-## Deploy on Vercel
+Aplicar migraciones (no usa `migrate dev` en producción):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+pnpm prisma migrate deploy
+pnpm prisma generate   # si no corrió por postinstall
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Usuarios iniciales
+
+Crea los usuarios semilla (admin y empleado de ejemplo):
+
+```bash
+pnpm crear:usuarios
+```
+
+> **Importante**: las credenciales del script son públicas en el repo.
+> Cambia las contraseñas al primer ingreso (cada usuario puede hacerlo
+> en **Mi cuenta**) o edita el script antes de ejecutarlo en
+> producción.
+
+## Desarrollo
+
+```bash
+pnpm dev
+```
+
+Abre http://localhost:3000
+
+## Producción (local)
+
+```bash
+pnpm build
+pnpm start
+```
+
+## Estructura rápida
+
+- `app/` — rutas y páginas (App Router)
+- `app/actions/` — server actions (ventas, compras, usuarios…)
+- `app/api/` — route handlers (auth, productos, reportes, soporte)
+- `components/` — componentes React
+- `lib/` — prisma, jwt, autorización, reportes, soporte
+- `prisma/` — schema y migraciones
+- `docs/` — manuales técnico y de usuario

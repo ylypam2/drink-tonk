@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "crear:usuarios": "tsx scripts/crear-usuarios-iniciales.ts"
+    "crear:usuarios": "tsx scripts/crear-usuarios-iniciales.ts",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-neon": "^7.9.1",
