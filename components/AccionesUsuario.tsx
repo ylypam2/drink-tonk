@@ -5,6 +5,7 @@ import {
   cambiarEstadoUsuario,
   cambiarRolUsuario,
   eliminarUsuario,
+  restablecerPasswordUsuario,
 } from "@/app/actions/usuarioActions";
 
 type Props = {
@@ -62,6 +63,23 @@ export default function AccionesUsuario({
     void ejecutar(() => cambiarRolUsuario(usuarioId, nuevoRol));
   }
 
+  function confirmarRestablecerClave() {
+    const nueva = window.prompt(
+      `Nueva contraseña para ${nombre} (mínimo 8 caracteres):`
+    );
+    if (nueva === null) return;
+
+    const confirmacion = window.prompt("Confirma la nueva contraseña:");
+    if (confirmacion === null) return;
+    if (nueva !== confirmacion) {
+      setMensaje("Las contraseñas no coinciden.");
+      setEsError(true);
+      return;
+    }
+
+    void ejecutar(() => restablecerPasswordUsuario(usuarioId, nueva));
+  }
+
   function confirmarEliminacion() {
     if (
       !window.confirm(
@@ -99,6 +117,15 @@ export default function AccionesUsuario({
           className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-700 hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cambiar rol
+        </button>
+
+        <button
+          type="button"
+          onClick={confirmarRestablecerClave}
+          disabled={ocupado}
+          className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-700 hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Restablecer clave
         </button>
 
         <button

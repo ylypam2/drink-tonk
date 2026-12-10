@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { exigirAdministrador } from "@/lib/autorizacion";
+import { exigirAdministrador, obtenerUsuarioSesion } from "@/lib/autorizacion";
 
 export type ResultadoAccion = {
   ok: boolean;
@@ -25,10 +25,10 @@ export async function crearUsuario(
     if (!nombre) return { ok: false, mensaje: "El nombre es obligatorio." };
     if (!email) return { ok: false, mensaje: "El correo es obligatorio." };
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       return {
         ok: false,
-        mensaje: "La contraseña debe tener mínimo 6 caracteres.",
+        mensaje: "La contraseña debe tener mínimo 8 caracteres.",
       };
     }
 
@@ -71,6 +71,106 @@ export async function crearUsuario(
         error instanceof Error && error.message.includes("permisos")
           ? error.message
           : "No fue posible crear el usuario.",
+    };
+  }
+}
+
+export async function cambiarMiPassword(
+  _estadoAnterior: ResultadoAccion,
+  formData: FormData
+): Promise<ResultadoAccion> {
+  try {
+    const usuarioSesion = await obtenerUsuarioSesion();
+
+    const passwordActual = formData.get("passwordActual")?.toString() || "";
+    const passwordNueva = formData.get("passwordNueva")?.toString() || "";
+    const passwordConfirmacion =
+      formData.get("passwordConfirmacion")?.toString() || "";
+
+    if (!passwordActual) {
+      return { ok: false, mensaje: "Debes ingresar tu contraseña actual." };
+    }
+    if (passwordNueva.length < 8) {
+      return {
+        ok: false,
+        mensaje: "La nueva contraseña debe tener mínimo 8 caracteres.",
+      };
+    }
+    if (passwordNueva !== passwordConfirmacion) {
+      return { ok: false, mensaje: "La confirmación no coincide con la nueva contraseña." };
+    }
+    if (passwordNueva === passwordActual) {
+      return { ok: false, mensaje: "La nueva contraseña debe ser distinta de la actual." };
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { id: usuarioSesion.id },
+      select: { id: true, password: true },
+    });
+
+    if (!usuario) {
+      return { ok: false, mensaje: "No se encontró el usuario." };
+    }
+
+    const coincide = await bcrypt.compare(passwordActual, usuario.password);
+    if (!coincide) {
+      return { ok: false, mensaje: "La contraseña actual no es correcta." };
+    }
+
+    const hashedPassword = await bcrypt.hash(passwordNueva, 10);
+    await prisma.usuario.update({
+      where: { id: usuario.id },
+      data: { password: hashedPassword },
+    });
+
+    return { ok: true, mensaje: "Contraseña actualizada correctamente." };
+  } catch (error) {
+    console.error("Error al cambiar contraseña:", error);
+    return {
+      ok: false,
+      mensaje: "No fue posible cambiar la contraseña.",
+    };
+  }
+}
+
+export async function restablecerPasswordUsuario(
+  usuarioId: string,
+  nuevaPassword: string
+): Promise<ResultadoAccion> {
+  try {
+    await exigirAdministrador();
+
+    if (typeof nuevaPassword !== "string" || nuevaPassword.length < 8) {
+      return {
+        ok: false,
+        mensaje: "La nueva contraseña debe tener mínimo 8 caracteres.",
+      };
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { id: usuarioId },
+      select: { id: true },
+    });
+
+    if (!usuario) {
+      return { ok: false, mensaje: "No se encontró el usuario." };
+    }
+
+    const hashedPassword = await bcrypt.hash(nuevaPassword, 10);
+    await prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { password: hashedPassword },
+    });
+
+    return {
+      ok: true,
+      mensaje: "Contraseña restablecida. El usuario debe usar la nueva clave.",
+    };
+  } catch (error) {
+    console.error("Error al restablecer contraseña:", error);
+    return {
+      ok: false,
+      mensaje: "No fue posible restablecer la contraseña.",
     };
   }
 }

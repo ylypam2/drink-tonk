@@ -20,6 +20,7 @@ const enlacesOperativos = [
   { href: "/admin/productos", texto: "Gestionar productos" },
   { href: "/admin/clientes", texto: "Clientes" },
   { href: "/contacto", texto: "Soporte" },
+  { href: "/cuenta", texto: "Mi cuenta" },
 ];
 
 const enlacesAdministrador = [
